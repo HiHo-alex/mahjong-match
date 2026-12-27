@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>新春開運麻將連連看 - 過年小遊戲</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: Noto Serif TC & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-red-dark: #4a0404;
+      --bg-red-main: #7f0d0d;
+      --gold-light: #fef08a;
+      --gold-main: #f59e0b;
+      --gold-dark: #b45309;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background: radial-gradient(circle at top center, #991b1b 0%, #5c0606 55%, #2e0303 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: #fef3c7;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .font-serif-tc {
+      font-family: 'Noto Serif TC', serif;
+    }
+
+    /* 背景漂浮燈籠動畫 */
+    @keyframes floatLantern {
+      0%, 100% { transform: translateY(0px) rotate(-3deg); }
+      50% { transform: translateY(-14px) rotate(3deg); }
+    }
+    .lantern-float-1 { animation: floatLantern 6s ease-in-out infinite; }
+    .lantern-float-2 { animation: floatLantern 7.5s ease-in-out infinite 1s; }
+
+    /* 金粉閃爍動畫 */
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.8); }
+      50% { opacity: 0.9; transform: scale(1.2); }
+    }
+    .sparkle {
+      position: fixed;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #fde047;
+      box-shadow: 0 0 8px #fde047;
+      pointer-events: none;
+      animation: twinkle var(--dur, 4s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+      z-index: 0;
+    }
+
+    /* 麻將牌 3D 立體質感樣式 */
+    .mj-tile {
+      position: relative;
+      background: linear-gradient(160deg, #fffdf7 0%, #f5ebd1 82%, #e6d5ad 100%);
+      border-radius: 0.5rem;
+      border: 1.5px solid #e5cfa3;
+      box-shadow:
+        0 4px 0 #1f6b47,
+        0 6px 0 #12472e,
+        0 7px 10px rgba(0, 0, 0, 0.45),
+        inset 0 2px 3px rgba(255, 255, 255, 0.9);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, opacity 0.22s ease;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 3 / 3.8;
+    }
+
+    .mj-tile:hover:not(.mj-empty):not(.mj-selected) {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow:
+        0 6px 0 #1f6b47,
+        0 8px 0 #12472e,
+        0 10px 16px rgba(0, 0, 0, 0.55),
+        inset 0 2px 4px rgba(255, 255, 255, 1);
+      z-index: 5;
+    }
+
+    .mj-tile:active:not(.mj-empty) {
+      transform: translateY(2px) scale(0.97);
+    }
+
+    .mj-selected {
+      transform: translateY(-4px) scale(1.06) !important;
+      border-color: #f59e0b !important;
+      background: linear-gradient(160deg, #fefce8 0%, #fef08a 100%) !important;
+      box-shadow:
+        0 0 0 3px #f59e0b,
+        0 0 18px rgba(251, 191, 36, 0.95),
+        0 5px 0 #b45309,
+        0 8px 14px rgba(0, 0, 0, 0.5) !important;
+      z-index: 10;
+    }
+
+    /* 提示發光動畫 */
+    @keyframes hintPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.9), 0 4px 0 #1f6b47;
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 4px #7dd3fc, 0 0 24px rgba(125, 211, 252, 1), 0 4px 0 #1f6b47;
+        transform: scale(1.06);
+      }
+    }
+    .mj-hint {
+      animation: hintPulse 0.9s ease-in-out infinite !important;
+      z-index: 9;
+    }
+
+    /* 消除錯誤輕微抖動 */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    .mj-shake {
+      animation: shake 0.28s ease-in-out;
+    }
+
+    /* 空白格 */
+    .mj-empty {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* 消除動畫 */
+    .mj-removing {
+      transform: scale(0.1) rotate(12deg) !important;
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+
+    /* 連擊彈出字樣 */
+    @keyframes comboPop {
+      0% { transform: translate(-50%, 10px) scale(0.6); opacity: 0; }
+      25% { transform: translate(-50%, -15px) scale(1.2); opacity: 1; }
+      80% { transform: translate(-50%, -35px) scale(1.05); opacity: 1; }
+      100% { transform: translate(-50%, -55px) scale(0.9); opacity: 0; }
+    }
+    .combo-toast {
+      position: fixed;
+      top: 42%;
+      left: 50%;
+      pointer-events: none;
+      z-index: 60;
+      animation: comboPop 1s ease-out forwards;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    /* 遊戲金框按鈕 */
+    .btn-gold {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+      color: #450a0a;
+      border: 2px solid #fef08a;
+      box-shadow: 0 4px 0 #78350f, 0 6px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-gold:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .btn-gold:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #78350f, 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-red {
+      background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+      color: #fef3c7;
+      border: 2px solid #fbbf24;
+      box-shadow: 0 4px 0 #450a0a, 0 6px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-red:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+    .btn-red:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #450a0a;
+    }
+
+    /* 棋盤綠色毛氈桌面質感 */
+    .mahjong-table {
+      background: radial-gradient(circle at center, #0e6f4a 0%, #094f35 72%, #053322 100%);
+      border: 4px solid #d97706;
+      box-shadow:
+        inset 0 0 30px rgba(0, 0, 0, 0.55),
+        0 0 0 3px #450a0a,
+        0 14px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    /* 連線 SVG 路徑 */
+    #path-svg line, #path-svg polyline {
+      stroke: #fde047;
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.95));
+    }
+
+    /* 彩帶 Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 70;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between py-3 px-2 sm:px-4 relative">
+
+  <!-- 背景金粉與漂浮燈籠裝飾 -->
+  <div id="sparkles-container"></div>
+  <div class="hidden md:block fixed top-8 left-6 lantern-float-1 pointer-events-none z-0 opacity-85">
+    <svg width="64" height="100" viewBox="0 0 64 100">
+      <line x1="32" y1="0" x2="32" y2="16" stroke="#fbbf24" stroke-width="3"/>
+      <rect x="20" y="14" width="24" height="6" rx="2" fill="#f59e0b"/>
+      <ellipse cx="32" cy="46" rx="26" ry="28" fill="#dc2626" stroke="#fbbf24" stroke-width="2"/>
+      <path d="M32 18 C16 28 16 64 32 74 M32 18 C48 28 48 64 32 74" fill="none" stroke="#b91c1c" stroke-width="2"/>
+      <text x="32" y="54" text-anchor="middle" fill="#fef08a" font-size="22" font-weight="bold" font-family="Noto Serif TC, serif">春</text>
+      <rect x="20" y="72" width="24" height="6" rx="2" fill="#f59e0b"/>
+      <line x1="32" y1="78" x2="32" y2="98" stroke="#fde047" stroke-width="3"/>
+      <line x1="27" y1="78" x2="25" y2="94" stroke="#f59e0b" stroke-width="2"/>
+      <line x1="37" y1="78" x2="39" y2="94" stroke="#f59e0b" stroke-width="2"/>
+    </svg>
+  </div>
+  <div class="hidden md:block fixed top-8 right-6 lantern-float-2 pointer-events-none z-0 opacity-85">
+    <svg width="64" height="100" viewBox="0 0 64 100">
+      <line x1="32" y1="0" x2="32" y2="16" stroke="#fbbf24" stroke-width="3"/>
+      <rect x="20" y="14" width="24" height="6" rx="2" fill="#f59e0b"/>
+      <ellipse cx="32" cy="46" rx="26" ry="28" fill="#dc2626" stroke="#fbbf24" stroke-width="2"/>
+      <path d="M32 18 C16 28 16 64 32 74 M32 18 C48 28 48 64 32 74" fill="none" stroke="#b91c1c" stroke-width="2"/>
+      <text x="32" y="54" text-anchor="middle" fill="#fef08a" font-size="22" font-weight="bold" font-family="Noto Serif TC, serif">福</text>
+      <rect x="20" y="72" width="24" height="6" rx="2" fill="#f59e0b"/>
+      <line x1="32" y1="78" x2="32" y2="98" stroke="#fde047" stroke-width="3"/>
+      <line x1="27" y1="78" x2="25" y2="94" stroke="#f59e0b" stroke-width="2"/>
+      <line x1="37" y1="78" x2="39" y2="94" stroke="#f59e0b" stroke-width="2"/>
+    </svg>
+  </div>
+
+  <!-- 彩帶粒子 Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- 頂部標題與狀態列 -->
+  <header class="w-full max-w-3xl z-10 text-center space-y-2.5">
+    <div class="flex items-center justify-center gap-2 sm:gap-3">
+      <span class="text-2xl sm:text-3xl">🏮</span>
+      <h1 class="font-serif-tc text-2xl sm:text-4xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 via-yellow-300 to-amber-500 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]">
+        新春開運麻將連連看
+      </h1>
+      <span class="text-2xl sm:text-3xl">🧧</span>
+    </div>
+
+    <!-- 分數 / 連擊 / 計時 / 音效 -->
+    <div class="grid grid-cols-4 gap-1.5 sm:gap-3 bg-red-950/75 border-2 border-amber-500/70 rounded-2xl px-2 py-2 sm:px-4 sm:py-2.5 shadow-lg backdrop-blur-sm">
+      <div class="flex flex-col items-center">
+        <span class="text-[10px] sm:text-xs text-amber-200/80 font-bold">分數</span>
+        <span id="stat-score" class="text-base sm:text-xl font-black text-yellow-300">0</span>
+      </div>
+      <div class="flex flex-col items-center border-l border-amber-500/30">
+        <span class="text-[10px] sm:text-xs text-amber-200/80 font-bold">連擊</span>
+        <span id="stat-combo" class="text-base sm:text-xl font-black text-orange-300">0</span>
+      </div>
+      <div class="flex flex-col items-center border-l border-amber-500/30">
+        <span class="text-[10px] sm:text-xs text-amber-200/80 font-bold">時間</span>
+        <span id="stat-timer" class="text-base sm:text-xl font-black text-emerald-300 font-mono">00:00</span>
+      </div>
+      <div class="flex flex-col items-center border-l border-amber-500/30 justify-center">
+        <button id="btn-mute" onclick="toggleMute()"
+          class="px-2 py-1 sm:px-3 sm:py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-xs sm:text-sm font-bold text-yellow-200 transition-all active:scale-95">
+          🔊 音效開
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 遊戲主棋盤區 -->
+  <main class="w-full max-w-3xl my-3 sm:my-4 z-10 flex flex-col items-center">
+    <div class="mahjong-table relative w-full rounded-2xl p-2 sm:p-3.5 overflow-hidden">
+      <!-- 剩餘牌數小提示 -->
+      <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-emerald-100/90 mb-2 px-1">
+        <span>剩餘牌數：<strong id="stat-remain" class="text-yellow-300">48</strong> 張</span>
+        <span class="text-yellow-200/90 text-[11px] sm:text-xs">點選兩張相同且兩轉折內可連通的麻將！</span>
+      </div>
+
+      <!-- 棋盤容器 + SVG 連線層 -->
+      <div id="board-wrapper" class="relative w-full">
+        <div id="board" class="grid grid-cols-8 gap-1 sm:gap-1.5 w-full relative z-10">
+          <!-- 由 JS 動態產生 6 x 8 = 48 張牌 -->
+        </div>
+        <svg id="path-svg" class="absolute inset-0 w-full h-full pointer-events-none z-20"></svg>
+      </div>
+    </div>
+
+    <!-- 下方操作按鈕列（置於棋盤外） -->
+    <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 mt-4 w-full">
+      <button onclick="useHint()"
+        class="btn-gold px-4 py-2.5 sm:px-6 sm:py-3 rounded-2xl font-black text-sm sm:text-base flex items-center gap-1.5">
+        💡 提示 <span id="hint-count" class="bg-red-800 text-yellow-200 text-xs px-2 py-0.5 rounded-full">3</span>
+      </button>
+      <button onclick="shuffleBoard(true)"
+        class="btn-gold px-4 py-2.5 sm:px-6 sm:py-3 rounded-2xl font-black text-sm sm:text-base flex items-center gap-1.5">
+        🔀 洗牌 <span id="shuffle-count" class="bg-red-800 text-yellow-200 text-xs px-2 py-0.5 rounded-full">3</span>
+      </button>
+      <button onclick="startNewGame()"
+        class="btn-red px-4 py-2.5 sm:px-6 sm:py-3 rounded-2xl font-black text-sm sm:text-base flex items-center gap-1.5">
+        🔄 重新開始
+      </button>
+    </div>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="w-full text-center text-[11px] sm:text-xs text-amber-200/70 pb-1 z-10">
+    祝您新春愉快 · 牌運亨通 · 財源廣進 🧧
+  </footer>
+
+  <!-- 過關祝賀彈窗（取代 alert） -->
+  <div id="win-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-red-800 to-red-950 border-4 border-amber-400 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-[0_0_40px_rgba(251,191,36,0.5)] space-y-5 relative overflow-hidden">
+      <div class="text-5xl sm:text-6xl animate-bounce">🏆</div>
+      <div>
+        <p class="text-amber-300 text-sm font-bold tracking-widest mb-1">恭喜清台大獲全勝！</p>
+        <h2 id="win-greeting" class="font-serif-tc text-3xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 to-amber-400 tracking-wider">
+          大吉大利
+        </h2>
+        <p id="win-subgreeting" class="text-amber-100/90 text-xs sm:text-sm mt-2">新的一年好運連連、萬事如意！</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 bg-black/25 rounded-2xl p-3 border border-amber-500/40">
+        <div>
+          <p class="text-[10px] text-amber-200/75 font-bold">總得分</p>
+          <p id="win-score" class="text-xl font-black text-yellow-300">0</p>
+        </div>
+        <div class="border-x border-amber-500/30">
+          <p class="text-[10px] text-amber-200/75 font-bold">通關時間</p>
+          <p id="win-time" class="text-xl font-black text-emerald-300 font-mono">00:00</p>
+        </div>
+        <div>
+          <p class="text-[10px] text-amber-200/75 font-bold">最高連擊</p>
+          <p id="win-max-combo" class="text-xl font-black text-orange-300">0</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <button onclick="startNewGame()"
+          class="btn-gold w-full py-3 rounded-2xl font-black text-base">
+          🎲 再開一局迎好運
+        </button>
+        <button onclick="copyShareText()"
+          class="btn-red w-full py-2.5 rounded-2xl font-bold text-sm">
+          📋 複製戰績分享給 LINE 好友
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量訊息提示框 (Toast) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-red-950/95 border border-amber-400 text-yellow-200 text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300">
+    提示訊息
+  </div>
+
+  <script>
+    // ==================== 1. 遊戲常數與麻將牌定義 ====================
+    // 實際顯示 6 列 x 8 行 = 48 張牌（24 對）
+    // 外圍多加 1 圈虛擬邊框（共 8 x 10），讓邊緣牌可以從外側兩轉折連通
+    const ROWS = 6;
+    const COLS = 8;
+
+    // 精選 24 種高辨識度、喜氣洋洋的台灣麻將牌
+    const TILE_TYPES = [
+      // 萬子
+      { id: 'w1', label: '一', sub: '萬', color: '#b91c1c' },
+      { id: 'w2', label: '二', sub: '萬', color: '#b91c1c' },
+      { id: 'w3', label: '三', sub: '萬', color: '#b91c1c' },
+      { id: 'w5', label: '五', sub: '萬', color: '#b91c1c' },
+      { id: 'w8', label: '八', sub: '萬', color: '#b91c1c' },
+      { id: 'w9', label: '九', sub: '萬', color: '#b91c1c' },
+      // 筒子
+      { id: 'p1', label: '●', sub: '一筒', color: '#b91c1c', isDot: true },
+      { id: 'p2', label: '●●', sub: '二筒', color: '#1d4ed8', isDot: true },
+      { id: 'p3', label: '●●●', sub: '三筒', color: '#15803d', isDot: true },
+      { id: 'p5', label: '五', sub: '筒', color: '#1d4ed8' },
+      { id: 'p8', label: '八', sub: '筒', color: '#1d4ed8' },
+      // 條子
+      { id: 's1', label: '🀐', sub: '一條', color: '#15803d', bigIcon: true },
+      { id: 's2', label: '二', sub: '條', color: '#15803d' },
+      { id: 's3', label: '三', sub: '條', color: '#15803d' },
+      { id: 's6', label: '六', sub: '條', color: '#15803d' },
+      // 風牌
+      { id: 'fe', label: '東', sub: '風', color: '#1e293b' },
+      { id: 'fs', label: '南', sub: '風', color: '#1e293b' },
+      { id: 'fw', label: '西', sub: '風', color: '#1e293b' },
+      { id: 'fn', label: '北', sub: '風', color: '#1e293b' },
+      // 三元牌
+      { id: 'dz', label: '中', sub: '紅中', color: '#dc2626' },
+      { id: 'df', label: '發', sub: '青發', color: '#15803d' },
+      { id: 'db', label: '白', sub: '白板', color: '#1d4ed8', isBox: true },
+      // 花牌（過年喜氣）
+      { id: 'fl1', label: '春', sub: '花', color: '#d97706' },
+      { id: 'fl2', label: '夏', sub: '花', color: '#0284c7' }
+    ];
+
+    const GREETINGS = [
+      { title: '大吉大利', sub: '新的一年好運連連、萬事如意！' },
+      { title: '財源廣進', sub: '金銀財寶滾滾來、事業興隆發大財！' },
+      { title: '馬上發財', sub: '手氣旺旺一把抓、胡牌連莊好運到！' },
+      { title: '恭賀新禧', sub: '闔家平安喜樂、幸福滿滿一整年！' },
+      { title: '心想事成', sub: '所願皆實現、好運與您常相伴！' }
+    ];
+
+    // ==================== 2. 遊戲狀態 ====================
+    // board[r][c] 為 padded 陣列，尺寸 (ROWS+2) x (COLS+2)，內容為 tile物件 或 null
+    let board = [];
+    let selected = null;       // { r, c }
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let lastMatchTime = 0;
+    let remaining = 0;
+    let hintsLeft = 3;
+    let shufflesLeft = 3;
+    let elapsedSeconds = 0;
+    let timerInterval = null;
+    let isBusy = false;
+    let muted = false;
+
+    // ==================== 3. Web Audio API 內建音效 ====================
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (muted) return null;
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playClickSound() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(920, now);
+      osc.frequency.exponentialRampToValueAtTime(340, now + 0.05);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.065);
+    }
+
+    function playMatchSound(currentCombo) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // 連擊越高，音高越明亮！
+      const baseFreq = Math.min(523.25 * Math.pow(1.06, Math.max(0, currentCombo - 1)), 1046.5);
+      [baseFreq, baseFreq * 1.25, baseFreq * 1.5].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.055);
+        gain.gain.setValueAtTime(0.001, now + i * 0.055);
+        gain.gain.linearRampToValueAtTime(0.16, now + i * 0.055 + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.25);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now + i * 0.055);
+        osc.stop(now + i * 0.055 + 0.27);
+      });
+    }
+
+    function playErrorSound() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.linearRampToValueAtTime(135, now + 0.14);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    }
+
+    function playWinMelody() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // 喜慶五聲音階慶祝旋律
+      const notes = [523.25, 587.33, 659.25, 783.99, 659.25, 783.99, 1046.5];
+      const times = [0, 0.11, 0.22, 0.34, 0.48, 0.60, 0.74];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + times[i]);
+        gain.gain.setValueAtTime(0.001, now + times[i]);
+        gain.gain.linearRampToValueAtTime(0.2, now + times[i] + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + times[i] + (i === notes.length - 1 ? 0.6 : 0.28));
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now + times[i]);
+        osc.stop(now + times[i] + 0.65);
+      });
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      const btn = document.getElementById('btn-mute');
+      btn.textContent = muted ? '🔇 靜音中' : '🔊 音效開';
+      if (!muted) playClickSound();
+    }
+
+    // ==================== 4. 彩帶特效 (Canvas Confetti) ====================
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#fde047', '#f59e0b', '#ef4444', '#fb7185', '#34d399', '#fef08a'];
+      confettiParticles = [];
+      for (let i = 0; i < 140; i++) {
+        confettiParticles.push({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * canvas.height * 0.4,
+          w: 7 + Math.random() * 8,
+          h: 4 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 4.5,
+          vy: 2.5 + Math.random() * 4.5,
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 10
+        });
+      }
+
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+
+      function frame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        confettiParticles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          if (p.y < canvas.height + 30) alive = true;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        if (alive) {
+          confettiAnimId = requestAnimationFrame(frame);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      frame();
+    }
+
+    // ==================== 5. 輔助工具 ====================
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 1900);
+    }
+
+    function showComboToast(count) {
+      const div = document.createElement('div');
+      div.className = 'combo-toast font-serif-tc text-2xl sm:text-4xl font-black text-yellow-300';
+      div.textContent = count >= 3 ? `🔥 ${count} 連擊！旺旺來！` : `✨ ${count} 連擊！`;
+      document.body.appendChild(div);
+      setTimeout(() => div.remove(), 1000);
+    }
+
+    function createSparkles() {
+      const container = document.getElementById('sparkles-container');
+      container.innerHTML = '';
+      for (let i = 0; i < 20; i++) {
+        const s = document.createElement('div');
+        s.className = 'sparkle';
+        s.style.left = `${Math.random() * 100}vw`;
+        s.style.top = `${Math.random() * 100}vh`;
+        s.style.setProperty('--dur', `${2.5 + Math.random() * 4}s`);
+        s.style.setProperty('--delay', `${Math.random() * 3}s`);
+        container.appendChild(s);
+      }
+    }
+
+    // ==================== 6. 兩轉折連線判定演算法 ====================
+    function isEmpty(r, c) {
+      return board[r][c] === null;
+    }
+
+    function clearLine(r1, c1, r2, c2) {
+      if (r1 === r2) {
+        const minC = Math.min(c1, c2);
+        const maxC = Math.max(c1, c2);
+        for (let c = minC + 1; c < maxC; c++) {
+          if (!isEmpty(r1, c)) return false;
+        }
+        return true;
+      }
+      if (c1 === c2) {
+        const minR = Math.min(r1, r2);
+        const maxR = Math.max(r1, r2);
+        for (let r = minR + 1; r < maxR; r++) {
+          if (!isEmpty(r, c1)) return false;
+        }
+        return true;
+      }
+      return false;
+    }
+
+    // 回傳路徑節點陣列 [{r, c}, ...]，無法連通則回傳 null
+    function findPath(r1, c1, r2, c2) {
+      if (r1 === r2 && c1 === c2) return null;
+      const t1 = board[r1][c1];
+      const t2 = board[r2][c2];
+      if (!t1 || !t2 || t1.id !== t2.id) return null;
+
+      // 0 轉折（直線）
+      if (clearLine(r1, c1, r2, c2)) {
+        return [{ r: r1, c: c1 }, { r: r2, c: c2 }];
+      }
+
+      // 1 轉折
+      if (isEmpty(r1, c2) && clearLine(r1, c1, r1, c2) && clearLine(r1, c2, r2, c2)) {
+        return [{ r: r1, c: c1 }, { r: r1, c: c2 }, { r: r2, c: c2 }];
+      }
+      if (isEmpty(r2, c1) && clearLine(r1, c1, r2, c1) && clearLine(r2, c1, r2, c2)) {
+        return [{ r: r1, c: c1 }, { r: r2, c: c1 }, { r: r2, c: c2 }];
+      }
+
+      // 2 轉折（包含外圍虛擬邊框 0..ROWS+1, 0..COLS+1）
+      for (let r = 0; r <= ROWS + 1; r++) {
+        if (r === r1 || r === r2) continue;
+        if (isEmpty(r, c1) && isEmpty(r, c2) &&
+            clearLine(r1, c1, r, c1) &&
+            clearLine(r, c1, r, c2) &&
+            clearLine(r, c2, r2, c2)) {
+          return [{ r: r1, c: c1 }, { r, c: c1 }, { r, c: c2 }, { r: r2, c: c2 }];
+        }
+      }
+      for (let c = 0; c <= COLS + 1; c++) {
+        if (c === c1 || c === c2) continue;
+        if (isEmpty(r1, c) && isEmpty(r2, c) &&
+            clearLine(r1, c1, r1, c) &&
+            clearLine(r1, c, r2, c) &&
+            clearLine(r2, c, r2, c2)) {
+          return [{ r: r1, c: c1 }, { r: r1, c }, { r: r2, c }, { r: r2, c: c2 }];
+        }
+      }
+
+      return null;
+    }
+
+    function findAnyValidPair() {
+      const tiles = [];
+      for (let r = 1; r <= ROWS; r++) {
+        for (let c = 1; c <= COLS; c++) {
+          if (board[r][c]) tiles.push({ r, c, id: board[r][c].id });
+        }
+      }
+      for (let i = 0; i < tiles.length; i++) {
+        for (let j = i + 1; j < tiles.length; j++) {
+          if (tiles[i].id === tiles[j].id) {
+            const path = findPath(tiles[i].r, tiles[i].c, tiles[j].r, tiles[j].c);
+            if (path) return { a: tiles[i], b: tiles[j], path };
+          }
+        }
+      }
+      return null;
+    }
+
+    // ==================== 7. 渲染棋盤與連線 ====================
+    function renderBoard() {
+      const boardEl = document.getElementById('board');
+      boardEl.innerHTML = '';
+
+      for (let r = 1; r <= ROWS; r++) {
+        for (let c = 1; c <= COLS; c++) {
+          const tile = board[r][c];
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+
+          if (!tile) {
+            cell.className = 'mj-tile mj-empty';
+          } else {
+            cell.className = 'mj-tile';
+            if (selected && selected.r === r && selected.c === c) {
+              cell.classList.add('mj-selected');
+            }
+            if (tile.isBox) {
+              cell.innerHTML = `
+                <div class="w-[72%] h-[68%] border-[3px] border-blue-700 rounded-sm flex items-center justify-center">
+                  <span class="font-serif-tc font-black text-base sm:text-xl text-blue-700">白</span>
+                </div>
+              `;
+            } else if (tile.isDot) {
+              cell.innerHTML = `
+                <span class="leading-none font-black tracking-tight text-sm sm:text-lg" style="color:${tile.color}">${tile.label}</span>
+                <span class="text-[9px] sm:text-[11px] font-bold text-slate-600 mt-0.5 leading-none">${tile.sub}</span>
+              `;
+            } else if (tile.bigIcon) {
+              cell.innerHTML = `
+                <span class="leading-none text-2xl sm:text-4xl" style="color:${tile.color}">${tile.label}</span>
+                <span class="text-[9px] sm:text-[10px] font-bold text-emerald-700 leading-none">${tile.sub}</span>
+              `;
+            } else {
+              cell.innerHTML = `
+                <span class="font-serif-tc font-black text-xl sm:text-3xl leading-none" style="color:${tile.color}">${tile.label}</span>
+                <span class="text-[9px] sm:text-[11px] font-bold text-slate-600 mt-0.5 leading-none">${tile.sub}</span>
+              `;
+            }
+            cell.addEventListener('click', () => onTileClick(r, c));
+          }
+          boardEl.appendChild(cell);
+        }
+      }
+      updateStats();
+    }
+
+    function getCellCenter(r, c) {
+      const wrapper = document.getElementById('board-wrapper');
+      const wRect = wrapper.getBoundingClientRect();
+      // 若在虛擬外框，以邊緣格推算座標
+      const clampR = Math.max(1, Math.min(ROWS, r));
+      const clampC = Math.max(1, Math.min(COLS, c));
+      const el = document.querySelector(`[data-r="${clampR}"][data-c="${clampC}"]`);
+      if (!el) return { x: 0, y: 0 };
+      const rect = el.getBoundingClientRect();
+      let x = rect.left - wRect.left + rect.width / 2;
+      let y = rect.top - wRect.top + rect.height / 2;
+      if (r === 0) y = rect.top - wRect.top - 6;
+      if (r === ROWS + 1) y = rect.bottom - wRect.top + 6;
+      if (c === 0) x = rect.left - wRect.left - 6;
+      if (c === COLS + 1) x = rect.right - wRect.left + 6;
+      return { x, y };
+    }
+
+    function drawPath(path) {
+      const svg = document.getElementById('path-svg');
+      const pts = path.map(p => {
+        const { x, y } = getCellCenter(p.r, p.c);
+        return `${x},${y}`;
+      }).join(' ');
+      svg.innerHTML = `<polyline points="${pts}" />`;
+    }
+
+    function clearPath() {
+      document.getElementById('path-svg').innerHTML = '';
+    }
+
+    // ==================== 8. 互動邏輯 ====================
+    function onTileClick(r, c) {
+      if (isBusy || !board[r][c]) return;
+      clearHints();
+
+      if (!selected) {
+        selected = { r, c };
+        playClickSound();
+        renderBoard();
+        return;
+      }
+
+      if (selected.r === r && selected.c === c) {
+        selected = null;
+        playClickSound();
+        renderBoard();
+        return;
+      }
+
+      const path = findPath(selected.r, selected.c, r, c);
+      if (path) {
+        // 配對成功！
+        isBusy = true;
+        const first = { ...selected };
+        selected = null;
+        drawPath(path);
+
+        const el1 = document.querySelector(`[data-r="${first.r}"][data-c="${first.c}"]`);
+        const el2 = document.querySelector(`[data-r="${r}"][data-c="${c}"]`);
+        if (el1) el1.classList.add('mj-selected');
+        if (el2) el2.classList.add('mj-selected');
+
+        // 連擊計算（4.5 秒內連續配對即算連擊）
+        const now = Date.now();
+        if (now - lastMatchTime <= 4500 && combo > 0) {
+          combo++;
+        } else {
+          combo = 1;
+        }
+        lastMatchTime = now;
+        if (combo > maxCombo) maxCombo = combo;
+
+        const gain = 100 + (combo - 1) * 50;
+        score += gain;
+        playMatchSound(combo);
+        if (combo >= 2) showComboToast(combo);
+
+        setTimeout(() => {
+          board[first.r][first.c] = null;
+          board[r][c] = null;
+          remaining -= 2;
+          clearPath();
+          renderBoard();
+          isBusy = false;
+
+          if (remaining === 0) {
+            handleWin();
+          } else if (!findAnyValidPair()) {
+            showToast('沒有可消的牌了，自動為您洗牌！');
+            shuffleBoard(false);
+          }
+        }, 230);
+      } else {
+        // 無法連通
+        playErrorSound();
+        const el2 = document.querySelector(`[data-r="${r}"][data-c="${c}"]`);
+        if (el2) {
+          el2.classList.add('mj-shake');
+          setTimeout(() => el2.classList.remove('mj-shake'), 300);
+        }
+        combo = 0;
+        selected = { r, c };
+        renderBoard();
+      }
+    }
+
+    function clearHints() {
+      document.querySelectorAll('.mj-hint').forEach(el => el.classList.remove('mj-hint'));
+    }
+
+    function useHint() {
+      if (isBusy || remaining === 0) return;
+      if (hintsLeft <= 0) {
+        showToast('本局提示次數已用完囉！');
+        return;
+      }
+      const pair = findAnyValidPair();
+      if (!pair) {
+        showToast('目前無解，請點「洗牌」重排！');
+        return;
+      }
+      hintsLeft--;
+      updateStats();
+      playClickSound();
+      clearHints();
+      const elA = document.querySelector(`[data-r="${pair.a.r}"][data-c="${pair.a.c}"]`);
+      const elB = document.querySelector(`[data-r="${pair.b.r}"][data-c="${pair.b.c}"]`);
+      if (elA) elA.classList.add('mj-hint');
+      if (elB) elB.classList.add('mj-hint');
+    }
+
+    function shuffleBoard(consumeCount) {
+      if (isBusy || remaining === 0) return;
+      if (consumeCount) {
+        if (shufflesLeft <= 0) {
+          showToast('本局洗牌次數已用完囉！');
+          return;
+        }
+        shufflesLeft--;
+      }
+
+      selected = null;
+      clearPath();
+      const items = [];
+      for (let r = 1; r <= ROWS; r++) {
+        for (let c = 1; c <= COLS; c++) {
+          if (board[r][c]) items.push(board[r][c]);
+        }
+      }
+
+      let tries = 0;
+      do {
+        const shuffled = shuffleArray(items);
+        let idx = 0;
+        for (let r = 1; r <= ROWS; r++) {
+          for (let c = 1; c <= COLS; c++) {
+            if (board[r][c]) board[r][c] = shuffled[idx++];
+          }
+        }
+        tries++;
+      } while (!findAnyValidPair() && tries < 25);
+
+      playClickSound();
+      if (consumeCount) showToast('已為您重新洗牌，祝手氣旺旺！');
+      renderBoard();
+    }
+
+    function updateStats() {
+      document.getElementById('stat-score').textContent = score;
+      document.getElementById('stat-combo').textContent = combo;
+      document.getElementById('stat-remain').textContent = remaining;
+      document.getElementById('hint-count').textContent = hintsLeft;
+      document.getElementById('shuffle-count').textContent = shufflesLeft;
+    }
+
+    function startNewGame() {
+      document.getElementById('win-modal').classList.add('hidden');
+      clearInterval(timerInterval);
+      clearPath();
+
+      selected = null;
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      lastMatchTime = 0;
+      hintsLeft = 3;
+      shufflesLeft = 3;
+      elapsedSeconds = 0;
+      isBusy = false;
+
+      document.getElementById('stat-timer').textContent = '00:00';
+
+      // 建立 24 對牌（48 張）
+      const deck = [];
+      TILE_TYPES.forEach(t => {
+        deck.push({ ...t }, { ...t });
+      });
+
+      let valid = false;
+      while (!valid) {
+        const shuffled = shuffleArray(deck);
+        board = Array.from({ length: ROWS + 2 }, () => Array(COLS + 2).fill(null));
+        let idx = 0;
+        for (let r = 1; r <= ROWS; r++) {
+          for (let c = 1; c <= COLS; c++) {
+            board[r][c] = shuffled[idx++];
+          }
+        }
+        if (findAnyValidPair()) valid = true;
+      }
+
+      remaining = ROWS * COLS;
+      renderBoard();
+
+      timerInterval = setInterval(() => {
+        elapsedSeconds++;
+        document.getElementById('stat-timer').textContent = formatTime(elapsedSeconds);
+      }, 1000);
+    }
+
+    function handleWin() {
+      clearInterval(timerInterval);
+      playWinMelody();
+      launchConfetti();
+
+      const greet = GREETINGS[Math.floor(Math.random() * GREETINGS.length)];
+      document.getElementById('win-greeting').textContent = greet.title;
+      document.getElementById('win-subgreeting').textContent = greet.sub;
+      document.getElementById('win-score').textContent = score;
+      document.getElementById('win-time').textContent = formatTime(elapsedSeconds);
+      document.getElementById('win-max-combo').textContent = maxCombo;
+      document.getElementById('win-modal').classList.remove('hidden');
+    }
+
+    function copyShareText() {
+      const greeting = document.getElementById('win-greeting').textContent;
+      const text = `🏮 我在「新春開運麻將連連看」清台成功！\n🏆 總分：${score} 分\n⏱️ 時間：${formatTime(elapsedSeconds)}\n🔥 最高連擊：${maxCombo} 連擊\n祝你今年「${greeting}」，快來挑戰我吧！`;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('戰績已複製！快去貼給 LINE 朋友吧 🧧');
+      } catch (e) {
+        showToast('複製失敗，請手動截圖分享');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // ==================== 9. 啟動 ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      createSparkles();
+      startNewGame();
+    });
+  </script>
+</body>
+</html>
